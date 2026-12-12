@@ -68,15 +68,15 @@ test('store products have separate One Piece Card and toys category routes',()=>
   assert.match(adminStoreHtml,/แสดงเฉพาะหลังบ้าน ไม่ส่งออกหน้าร้าน/);
 });
 
-test('VCA sponsor occupies the first advertising slot with the supplied Shopee link',()=>{
+test('sponsor area excludes VCA and keeps all six advertising slots available',()=>{
   const app=fs.readFileSync('app.js','utf8');
   const css=fs.readFileSync('style.css','utf8');
-  assert.match(app,/name:\s*"VCA"/);
-  assert.match(app,/logo:\s*"\/images\/sponsors\/vca\.png"/);
-  assert.match(app,/url:\s*"https:\/\/s\.shopee\.co\.th\/1Bltd2F90"/);
-  assert.match(app,/rel="noopener sponsored nofollow"/);
-  assert.match(css,/\.sponsor-card:not\(\.sponsor-empty\) \.sponsor-logo/);
-  assert.ok(fs.statSync('images/sponsors/vca.png').size>0);
+  assert.doesNotMatch(app,/name:\s*"VCA"/);
+  assert.doesNotMatch(app,/logo:\s*"\/images\/sponsors\/vca\.png"/);
+  assert.doesNotMatch(app,/url:\s*"https:\/\/s\.shopee\.co\.th\/1Bltd2F90"/);
+  assert.equal((app.match(/^\s+null,$/gm)||[]).length,6);
+  assert.match(app,/class="sponsor-card sponsor-empty"/);
+  assert.match(css,/\.sponsor-empty:hover/);
 });
 
 test('normalizes product money and rejects negative stock',()=>{
@@ -475,7 +475,7 @@ test('MG template uses MG identity and the home catalog exposes MG',()=>{
   assert.equal(Function(`${groupSource}; return catalogGroupName({seriesGroup:'Gundam',series:'Mobile Suit Gundam SEED'},'MG');`)(),'Mobile Suit Gundam SEED');
   assert.equal(Function(`${groupSource}; return catalogGroupName({seriesGroup:'Mobile Suit Gundam: Iron-Blooded Orphans',series:'Mobile Suit Gundam: Iron-Blooded Orphans'},'MG');`)(),'IRON-BLOODED ORPHANS');
   assert.equal(normalizeCatalogInput({id:'m225',line:'MG',seriesGroup:'Mobile Suit Gundam: Iron-Blooded Orphans',series:'Mobile Suit Gundam: Iron-Blooded Orphans'}).seriesGroup,'IRON-BLOODED ORPHANS');
-  assert.match(home,/app\.js\?v=mg-series-alias-20261212-1/);
+  assert.match(home,/app\.js\?v=sponsor-vca-remove-20261213-1/);
 });
 
 test('MG Dalong identity migration moves legacy Eclipse to m217 without changing its media URL',()=>{
