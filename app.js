@@ -565,6 +565,7 @@ const MG_SERIES_GROUP_ORDER = ['FIRST GUNDAM','MSV','Z & ZZ GUNDAM','GUNDAM SENT
 function catalogGroupName(product, activeLine) {
   const explicit = String(product.seriesGroup || "").trim();
   if (activeLine === "MGSD" && (!explicit || explicit === "Gundam" || explicit === "MGSD")) return "MGSD";
+  if (activeLine === "MG" && /iron[\s-]*blooded\s+orphans/i.test(`${explicit} ${product.series || ''}`)) return "IRON-BLOODED ORPHANS";
   if (activeLine === "MG" && (!explicit || explicit === "Gundam")) return String(product.series || "").trim() || "ETC";
   if (explicit) return explicit;
   if (activeLine === "RG") return "Gundam";

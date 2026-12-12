@@ -454,7 +454,6 @@ test('MG template uses MG identity and the home catalog exposes MG',()=>{
   assert.match(ai,/catalogLine === 'MG'.*item\.seriesGroup/s);
   assert.match(fs.readFileSync('functions/lib/catalog-db.js','utf8'),/\^m\(\?:g-\)\?/);
   assert.match(app,/const MG_SERIES_GROUP_ORDER/);
-  assert.match(home,/app\.js\?v=mg-dalong-sort-20261117-1/);
   const orderSource=app.match(/function catalogOrderValue\(item\) \{[\s\S]*?\n\}/)?.[0];
   const sortSource=app.match(/function sortCatalogItems\(a, b\) \{[\s\S]*?\n\}/)?.[0];
   const sortMg=Function(`${orderSource}\n${sortSource}; return [
@@ -474,6 +473,9 @@ test('MG template uses MG identity and the home catalog exposes MG',()=>{
   assert.deepEqual(deriveMgIdentityFromDalong({name:'Unknown MG',dalongPageUrl:null}),{name:'Unknown MG',dalongPageUrl:null,id:null,sku:null,mgNumber:null});
   const groupSource=app.match(/function catalogGroupName\(product, activeLine\) \{[\s\S]*?\n\}/)?.[0];
   assert.equal(Function(`${groupSource}; return catalogGroupName({seriesGroup:'Gundam',series:'Mobile Suit Gundam SEED'},'MG');`)(),'Mobile Suit Gundam SEED');
+  assert.equal(Function(`${groupSource}; return catalogGroupName({seriesGroup:'Mobile Suit Gundam: Iron-Blooded Orphans',series:'Mobile Suit Gundam: Iron-Blooded Orphans'},'MG');`)(),'IRON-BLOODED ORPHANS');
+  assert.equal(normalizeCatalogInput({id:'m225',line:'MG',seriesGroup:'Mobile Suit Gundam: Iron-Blooded Orphans',series:'Mobile Suit Gundam: Iron-Blooded Orphans'}).seriesGroup,'IRON-BLOODED ORPHANS');
+  assert.match(home,/app\.js\?v=mg-series-alias-20261212-1/);
 });
 
 test('MG Dalong identity migration moves legacy Eclipse to m217 without changing its media URL',()=>{
@@ -489,6 +491,18 @@ test('MG Dalong identity migration moves legacy Eclipse to m217 without changing
   assert.equal(payload.mgNumber,217);
   assert.equal(payload.dalongPageUrl,'https://www.dalong.net/reviews/mg/m217/m217_i_e.htm');
   assert.equal(payload.catalogImage,image);
+  db.close();
+});
+
+test('MG IBO migration merges full-name and canonical series groups without changing series',()=>{
+  const db=new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE catalog_items(id TEXT PRIMARY KEY,line TEXT,grade TEXT,payload_json TEXT,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`);
+  const series='Mobile Suit Gundam: Iron-Blooded Orphans';
+  db.prepare('INSERT INTO catalog_items(id,line,grade,payload_json) VALUES(?,?,?,?)').run('m225','MG','MG',JSON.stringify({id:'m225',series,seriesGroup:series}));
+  db.exec(fs.readFileSync('migrations/0012_catalog_mg_ibo_series_group.sql','utf8'));
+  const payload=JSON.parse(db.prepare('SELECT payload_json FROM catalog_items WHERE id=?').get('m225').payload_json);
+  assert.equal(payload.seriesGroup,'IRON-BLOODED ORPHANS');
+  assert.equal(payload.series,series);
   db.close();
 });
 

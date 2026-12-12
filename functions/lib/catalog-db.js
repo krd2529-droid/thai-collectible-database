@@ -34,6 +34,7 @@ export function normalizeSeriesGroup(value, line = '', series = '') {
   const group = String(value || '').trim();
   const normalizedLine = String(line || '').trim().toUpperCase();
   if (normalizedLine === 'MGSD' && (!group || group === 'Gundam' || group === 'MGSD')) return 'MGSD';
+  if (normalizedLine === 'MG' && /iron[\s-]*blooded\s+orphans/i.test(`${group} ${series || ''}`)) return 'IRON-BLOODED ORPHANS';
   if (normalizedLine === 'MG' && (!group || group === 'Gundam')) return String(series || '').trim() || 'ETC';
   return group;
 }
