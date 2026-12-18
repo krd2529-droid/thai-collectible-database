@@ -1,5 +1,15 @@
 # Active patch
 
+## TOY-EC-032 / TOY-PATCH-032
+
+- Outcome: Restore Auto Catalog when OpenAI rejects the legacy model.
+- Baseline: `7777fc7`.
+- Scope: POST /api/admin/ai/catalog-fill and its regression test. Empty or legacy model configuration selects GPT-5.4 mini. Existing web search, JSON schema, and MG identity handling are preserved.
+- Verification: reproduced the legacy model in the outgoing request with the mocked API, then passed all 26 tests after the fix.
+- Phase: PATCH_READY. Commit and push the patch branch, then verify with the real OpenAI project when production deployment is authorized.
+
+## Pending database work
+
 - Event: `TOY-EC-031`
 - Outcome: รวมสินค้า MG จากซีรีส์ Iron-Blooded Orphans ไว้ใต้หัวข้อเดียว และนำร้าน VCA ออกจากพื้นที่โฆษณา
 - Acceptance: `IRON-BLOODED ORPHANS` และ `Mobile Suit Gundam: Iron-Blooded Orphans` แสดงเป็นหมวด `IRON-BLOODED ORPHANS`; หลังบ้านบันทึกชื่อ canonical เดียว; ข้อมูล D1 เดิมถูกรวม; ชื่อซีรีส์ในรายละเอียดสินค้ายังคงเดิม; RG/MGSD ไม่เปลี่ยน; ไม่แสดงชื่อ โลโก้ หรือลิงก์ VCA ในร้านโฆษณา; ช่องโฆษณาทั้ง 6 ช่องยังอยู่; หน้าเว็บโหลด asset version ใหม่

@@ -333,12 +333,16 @@ test('AI catalog fill derives the MG identity from the verified Dalong page befo
   );
   const originalFetch=globalThis.fetch;
   t.after(()=>{globalThis.fetch=originalFetch});
-  globalThis.fetch=async(input)=>{
+  globalThis.fetch=async(input,options)=>{
     const url=String(input);
     if(url.includes('/data/catalog/gundam/gunpla/mg/index.json'))return new Response(JSON.stringify([
       {id:'m1',sku:'',name:'MG 1/100 First Gundam',line:'MG',grade:'MG',mgNumber:1},
       {id:'m3',sku:'',name:'MG 1/100 Third Gundam',line:'MG',grade:'MG',mgNumber:3}
     ]),{status:200,headers:{'content-type':'application/json'}});
+    const payload=JSON.parse(options.body);
+    assert.equal(payload.model,'gpt-5.4-mini');
+    assert.equal(payload.tools[0].type,'web_search');
+    assert.equal(payload.text.format.type,'json_schema');
     return new Response(JSON.stringify({id:'resp_new_mg',output_text:JSON.stringify({
       id:null,sku:null,name:'MG 1/100 Eclipse Gundam',rgNumber:null,mgsdNumber:null,mgNumber:null,modelCode:'MVF-X08',manufacturer:'Bandai Spirits',
       series:'Mobile Suit Gundam SEED ECLIPSE',scale:'1/100',releaseDate:'2021-08-21',launchPriceJPY:5000,heightCm:null,recommendedAge:null,
@@ -349,7 +353,7 @@ test('AI catalog fill derives the MG identity from the verified Dalong page befo
   const secret='test-admin-secret';
   const cookie=(await createSessionCookie(secret)).split(';')[0];
   const response=await fillCatalogWithAi({
-    env:{TOYSKUB_DB:db,ADMIN_PASSWORD:secret,OPENAI_API_KEY:'test-key'},
+    env:{TOYSKUB_DB:db,ADMIN_PASSWORD:secret,OPENAI_API_KEY:'test-key',OPENAI_MODEL:'gpt-5-mini'},
     request:request('/api/admin/ai/catalog-fill',{method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify({query:'MG 1/100 Eclipse Gundam',catalogLine:'MG'})})
   });
   assert.equal(response.status,200);
