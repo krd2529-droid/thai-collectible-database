@@ -450,6 +450,69 @@ async function loadStoreProducts(categorySlug='onepiececard') {
   return data.products || [];
 }
 
+function toyGrade(level) {
+  const grade = (level || '').trim();
+  if (/^(SD|BB Senshi|MGSD)/i.test(grade)) return 'SD';
+  if (/^HG/i.test(grade)) return 'HG';
+  if (/^PGU?$/i.test(grade)) return 'PG';
+  if (/^Figure-?rise/i.test(grade)) return 'Figure-rise';
+  if (/^PokePla/i.test(grade)) return 'PokePla';
+  if (/^Full Mechanics/i.test(grade)) return 'Full Mechanics';
+  return grade || 'อื่น ๆ';
+}
+
+function enableToyGrades(products) {
+  const grid = APP.querySelector('.store-preview__grid');
+  if (!grid) return;
+  const grades = products.map(p => toyGrade(p.level));
+  const controls = document.createElement('div');
+  controls.className = 'toy-grades';
+  grid.before(controls);
+  const url = new URL(location.href);
+  const names = [...new Set(grades)];
+  let selected = names.includes(url.searchParams.get('grade')) ? url.searchParams.get('grade') : '';
+  let sub = url.searchParams.get('sub') || '';
+  const sd = [...new Set(products.filter((p,i)=>grades[i]==='SD').map(p=>p.level))];
+  if (selected !== 'SD' || !sd.includes(sub)) sub = '';
+  function row(label, options, values, current, choose) {
+    const group = document.createElement('div');
+    group.setAttribute('role','group');
+    group.setAttribute('aria-label',label);
+    for (const name of ['', ...options]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = (name || 'ทั้งหมด') + ' (' + values.filter(v=>!name || v===name).length + ')';
+      button.setAttribute('aria-pressed', String(current===name));
+      button.onclick = () => {
+        choose(name);
+        for (const b of group.children) b.setAttribute('aria-pressed', String(b===button));
+        update();
+      };
+      group.append(button);
+    }
+    controls.append(group);
+    return group;
+  }
+  row('เกรดและซีรีส์', names, grades, selected, name => {
+    selected = name;
+    sub = '';
+    for (const b of subGroup.children) b.setAttribute('aria-pressed',String(b===subGroup.firstElementChild));
+  });
+  const subGroup = row('รุ่นย่อย SD', sd, products.filter((p,i)=>grades[i]==='SD').map(p=>p.level), sub, name=>{sub=name;});
+  function update() {
+    subGroup.hidden = selected !== 'SD';
+    Array.from(grid.children).forEach((card,i)=>{
+      card.hidden = Boolean((selected && grades[i]!==selected) || (sub && products[i].level!==sub));
+    });
+    for (const [key,value] of [['grade',selected],['sub',sub]]) {
+      if (value) url.searchParams.set(key,value);
+      else url.searchParams.delete(key);
+    }
+    if (url.href !== location.href) history.replaceState(history.state,'',url);
+  }
+  update();
+}
+
 async function renderStoreCategory(categorySlug='onepiececard') {
   const category=STORE_CATEGORIES[categorySlug]||STORE_CATEGORIES.onepiececard;
   removeSchema();
@@ -462,7 +525,7 @@ async function renderStoreCategory(categorySlug='onepiececard') {
     const cards = products.map(product => {
       const soldOut = product.availableStock < 1 || product.status === "sold_out";
       return `<article class="store-preview-card">
-        <div class="store-preview-card__image">${product.imageUrl ? `<img src="${esc(product.imageUrl)}" alt="${esc(product.name)}">` : '<span>ยังไม่มีรูปสินค้า</span>'}</div>
+        <div class="store-preview-card__image">${product.imageUrl ? `<img loading="lazy" src="${esc(product.imageUrl)}" alt="${esc(product.name)}">` : '<span>ยังไม่มีรูปสินค้า</span>'}</div>
         <div class="store-preview-card__body"><h3>${esc(product.name)}</h3>${product.brand ? `<small>ยี่ห้อ ${esc(product.brand)}</small>` : ''}${product.level ? `<small>ระดับ ${esc(product.level)}</small>` : ''}
           <p>${esc(product.description || '')}</p><strong class="store-preview-card__price">${money(product.price)}</strong>
           <span class="store-preview-card__stock ${soldOut ? 'sold-out' : ''}">${soldOut ? 'Sold out' : `พร้อมขาย ${product.availableStock} ชิ้น`}</span>
@@ -475,6 +538,7 @@ async function renderStoreCategory(categorySlug='onepiececard') {
         <div class="store-preview__heading"><div><span>// STOCK · ${category.eyebrow}</span><h1>${category.label}</h1><p>สินค้าที่มีสต็อกจริง เลือกสินค้าเพื่อดูรายละเอียดและสั่งซื้อ</p></div><strong>${products.length} รายการ</strong></div>
         ${products.length ? `<div class="store-preview__grid">${cards}</div>` : '<p class="store-preview__message">ยังไม่มีสินค้าที่เผยแพร่</p>'}
       </section>`;
+    if (categorySlug === 'toys') enableToyGrades(products);
   } catch (error) { APP.innerHTML = `<p class="store-preview__message error">${esc(error.message)}</p>`; }
 }
 

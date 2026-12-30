@@ -479,7 +479,7 @@ test('MG template uses MG identity and the home catalog exposes MG',()=>{
   assert.equal(Function(`${groupSource}; return catalogGroupName({seriesGroup:'Gundam',series:'Mobile Suit Gundam SEED'},'MG');`)(),'Mobile Suit Gundam SEED');
   assert.equal(Function(`${groupSource}; return catalogGroupName({seriesGroup:'Mobile Suit Gundam: Iron-Blooded Orphans',series:'Mobile Suit Gundam: Iron-Blooded Orphans'},'MG');`)(),'IRON-BLOODED ORPHANS');
   assert.equal(normalizeCatalogInput({id:'m225',line:'MG',seriesGroup:'Mobile Suit Gundam: Iron-Blooded Orphans',series:'Mobile Suit Gundam: Iron-Blooded Orphans'}).seriesGroup,'IRON-BLOODED ORPHANS');
-  assert.match(home,/app\.js\?v=sponsor-vca-remove-20261213-1/);
+  assert.match(home,/app\.js\?v=toy-grades-033/);
 });
 
 test('MG Dalong identity migration moves legacy Eclipse to m217 without changing its media URL',()=>{
@@ -544,4 +544,12 @@ test('admin API requires auth and paid transition deducts stock once',async(t)=>
   assert.equal(db.sqlite.prepare('SELECT stock_quantity FROM store_products WHERE id=?').get('op-002').stock_quantity,0);
   const repeated=await updateOrder({env,params:{id:String(id)},request:request(`/api/admin/store/orders/${id}`,{method:'PUT',headers:{cookie,'content-type':'application/json'},body:JSON.stringify({status:'paid'})})});assert.equal(repeated.status,409);
   assert.equal(db.sqlite.prepare('SELECT stock_quantity FROM store_products WHERE id=?').get('op-002').stock_quantity,0);
+});
+
+test('toys use grade groups and keep SD variants together', () => {
+  const src = fs.readFileSync('app.js', 'utf8');
+  const grade = Function(src.slice(src.indexOf('function toyGrade('), src.indexOf('function enableToyGrades(')) + 'return toyGrade;')();
+  for (const [key,expected] of Object.entries({MGSD:'SD',SDCS:'SD','BB Senshi':'SD',HGUC:'HG',PGU:'PG','PokePla Quick':'PokePla','Figurerise Standard':'Figure-rise','Full Mechanics 1/48':'Full Mechanics','One Piece':'One Piece','Star Wars':'Star Wars','Entry Grade':'Entry Grade'})) {
+    assert.equal(grade(key),expected);
+  }
 });

@@ -20,3 +20,7 @@
 - Verification: regression reproduced full-name group splitting from canonical IBO group; frontend alias and database normalization now converge on `IRON-BLOODED ORPHANS`; migration preserves the detailed `series`; VCA name, logo and Shopee link are absent while all 6 advertising slots remain; 26/26 tests and catalog validation with 0 errors pass
 - Delivery: VCA removal committed as `048fd79`, pushed and verified on the active Production deployment `3aad192c-9753-49ca-b433-b8994bf2fd51`; D1 legacy migration still awaits D1 OAuth permission
 - Next: authorize Wrangler D1 access, apply `migrations/0012_catalog_mg_ibo_series_group.sql`, verify production data, then mark the patch delivered
+
+## TOY-EC-033 / TOY-PATCH-033
+- Base 74c1e2e. Only stock/toys gets grade buttons, SD subgroups and query persistence. No changes to order logic, schema or card listings.
+- Verified keyboard filtering and reload on 375 and 1280 px. Stock import is independent of this UI patch. Revert the patch commit to undo the UI.
