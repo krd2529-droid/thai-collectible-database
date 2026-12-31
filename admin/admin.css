@@ -14,3 +14,10 @@
 .shop-controls [aria-checked=true]{background:#087455;flex-direction:row-reverse}
 .shop-controls [role=switch]:disabled{opacity:.6;cursor:wait}
 .shop-controls p:not(:empty){margin-top:12px}
+
+#pairPanel button,#pairPanel input{padding:10px;border-radius:8px;border:1px solid #b7c2cc;font:inherit;min-width:0}
+#pairPanel button{background:#173451;color:white;cursor:pointer}
+#pairPanel>div{flex-wrap:wrap}
+#deviceCode{display:block;margin:10px auto;font:700 21px monospace;color:#096a52}
+#deviceList div{display:flex;align-items:center;justify-content:space-between;margin-top:8px;overflow-wrap:anywhere;gap:10px}
+#deviceList button{background:#8d3125;flex-shrink:0}

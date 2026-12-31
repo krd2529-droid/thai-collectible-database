@@ -32,3 +32,7 @@
 
 ## TOY-EC-035 / TOY-PATCH-035
 - Base d4ae571. Local search for stock/toys by name or code with grade, subgroup and shareable URL. No order, schema or pricing changes. Revert the search commit to undo.
+
+## TOY-EC-036 / TOY-PATCH-036
+- Base bf9e721. Owner-issued expiring one-time device pairing for stock quantities on sv- toys. Additive 0014 schema and event triggers. No automatic changes to stock or legacy orders. Revocation via /admin/.
+- Local isolated API, desktop and mobile tests cover comparison, sale, quantity, stale retry, reserve, paid, cancel, revoke. Revert this commit to remove sync access and keep the additive schema for recovery.

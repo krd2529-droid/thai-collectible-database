@@ -6,7 +6,7 @@ function setMessage(el,msg="",type="success"){el.textContent=msg;el.className=ms
 function escapeHtml(v){return String(v??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c])}
 function slugify(v){return String(v||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").replace(/-{2,}/g,"-")}
 async function api(url,options={}){const r=await fetch(url,{cache:"no-store",credentials:"same-origin",...options,headers:{"content-type":"application/json",...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(r.status===401){show(loginPanel);throw new Error("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่")}if(!r.ok)throw new Error(d.error||"เกิดข้อผิดพลาด");return d}
-async function getSession(){const r=await fetch("/api/admin/session",{cache:"no-store",credentials:"same-origin"});const d=await r.json().catch(()=>({}));if(r.status===503&&d.configured===false)return show(setupPanel);if(!r.ok||!d.authenticated){localStorage.removeItem("toyskub_admin_ui");return show(loginPanel)}localStorage.setItem("toyskub_admin_ui","1");adminEmail.textContent=d.admin?.email||"เจ้าของเว็บไซต์";databaseStatus.textContent=d.database?.connected?"TOYSKUB_DB เชื่อมต่อแล้ว":"TOYSKUB_DB ยังไม่เชื่อมต่อ";show(dashboardPanel);void updateSwitches();await loadCategories(false)}
+async function getSession(){const r=await fetch("/api/admin/session",{cache:"no-store",credentials:"same-origin"});const d=await r.json().catch(()=>({}));if(r.status===503&&d.configured===false)return show(setupPanel);if(!r.ok||!d.authenticated){localStorage.removeItem("toyskub_admin_ui");return show(loginPanel)}localStorage.setItem("toyskub_admin_ui","1");adminEmail.textContent=d.admin?.email||"เจ้าของเว็บไซต์";databaseStatus.textContent=d.database?.connected?"TOYSKUB_DB เชื่อมต่อแล้ว":"TOYSKUB_DB ยังไม่เชื่อมต่อ";show(dashboardPanel);void updateSwitches();void devices();await loadCategories(false)}
 async function loadCategories(showPanel=true){if(showPanel){categoriesPanel.classList.remove("hidden");categoriesPanel.scrollIntoView({behavior:"smooth",block:"start"})}categoryRows.innerHTML='<tr><td colspan="6">กำลังโหลดข้อมูล…</td></tr>';try{const d=await api("/api/admin/categories");categories=d.categories||[];categoryCount.textContent=`${categories.length} รายการ`;renderCategories()}catch(e){categoryRows.innerHTML=`<tr><td colspan="6">${escapeHtml(e.message)}</td></tr>`;setMessage(categoryMessage,e.message,"error")}}
 function childrenOf(parentId){return categories.filter(c=>(c.parentId??null)===(parentId??null)).sort((a,b)=>(a.sortOrder-b.sortOrder)||a.name.localeCompare(b.name))}
 function flatten(parentId=null,depth=0,out=[]){for(const c of childrenOf(parentId)){out.push({...c,depth});flatten(c.id,depth+1,out)}return out}
@@ -52,3 +52,29 @@ async function updateSwitches(change) {
     $('retrySwitches').onclick=()=>updateSwitches();
   }
 }
+
+async function devices(action='devices',args={}){
+ const hint=$('deviceHint'),list=$('deviceList')
+ try{
+  const data=await api('/api/stock-sync',{method:'POST',body:JSON.stringify({action,...args})})
+  if(data.code){
+   hint.textContent='รหัสใช้ครั้งเดียว ภายใน 10 นาที'
+   $('deviceCode').textContent=data.code.match(/.{4}/g).join(' ')
+   return devices()
+  }
+  if(action==='revoke'){$('deviceCode').textContent='';hint.textContent='ยกเลิกสิทธิ์แล้ว'}
+  list.replaceChildren()
+  for(const d of data.devices){
+   const row=document.createElement('div'),del=document.createElement('button')
+   row.textContent=d.label+' · '+(d.paired?'เชื่อมแล้ว':'รอจับคู่')
+   del.type='button';del.textContent='ยกเลิกสิทธิ์'
+   del.onclick=()=>{if(confirm('ยกเลิกสิทธิ์ '+d.label+'?'))devices('revoke',{id:d.id})}
+   row.append(del);list.append(row)
+  }
+ }catch(e){hint.textContent=e.message}
+}
+$('deviceIssue').onclick=async()=>{
+ $('deviceIssue').disabled=true
+ try {await devices('issue',{label:$('deviceLabel').value})}finally{$('deviceIssue').disabled=false}
+}
+$('deviceRefresh').onclick=()=>devices()

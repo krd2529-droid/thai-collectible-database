@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex,nofollow" />
   <title>TOYSKUB Admin v2</title>
-  <link rel="stylesheet" href="./admin.css?v=34" />
+  <link rel="stylesheet" href="./admin.css?v=36" />
 </head>
 <body>
   <header class="admin-header">
@@ -50,6 +50,13 @@
           <button type="button" role="switch" aria-label="แคตตาล็อก" data-feature="catalog" disabled>กำลังโหลด</button></div>
         <p id="shopNotice" role="status"></p>
         <button type="button" id="retrySwitches" hidden>โหลดสถานะใหม่</button>
+      </section>
+      <section class="shop-controls" id="pairPanel">
+        <h2>เชื่อม Survive Stock</h2>
+        <p>สร้างรหัสแยกสำหรับแต่ละเครื่อง แล้วกรอกในปุ่มซิงก์ Toyskub ของแอป เก็บรหัสเป็นความลับ</p>
+        <div><input id="deviceLabel" placeholder="ชื่อเครื่อง เช่น มือถือร้าน" maxlength="48" aria-label="ชื่ออุปกรณ์"><button type="button" id="deviceIssue">สร้างรหัส</button></div>
+        <p id="deviceHint" role="status"></p><strong id="deviceCode"></strong>
+        <button id="deviceRefresh" type="button">ดูอุปกรณ์</button><section id="deviceList"></section>
       </section>
       <section class="dashboard">
         <article class="admin-card active-card"><span class="card-no">00</span><h2>RG Template เปล่า</h2><p>ถอดโครงจากหน้า RG40 พร้อมฟอนต์ สี กรอบ เส้น และแก้ไขในหน้าจริง</p><a class="primary-button" href="/admin/rg-template/">เปิด RG Template</a></article><article class="admin-card active-card"><span class="card-no">00A</span><h2>MGSD Template เปล่า</h2><p>เพิ่มและแก้ไขแคตตาล็อก MGSD พร้อม Auto Catalog รูปปก และคู่มือ</p><a class="primary-button" href="/admin/mgsd-template/">เปิด MGSD Template</a></article><article class="admin-card active-card"><span class="card-no">00B</span><h2>MG Template แบ่งตามซีรีส์</h2><p>เพิ่มและแก้ไข Master Grade พร้อม Auto Catalog รูปปก คู่มือ และกลุ่มซีรีส์ตาม Dalong</p><a class="primary-button" href="/admin/rg-template/?line=MG">เปิด MG Template</a></article><article class="admin-card active-card"><span class="card-no">00C</span><h2>รายการแคตตาล็อก</h2><p>เปิดรายการที่บันทึกไว้ใน D1</p><a class="primary-button" href="/admin/catalog/">เปิด Catalog Manager</a></article>
@@ -110,6 +117,6 @@
     </form>
   </dialog>
 
-  <script src="./admin.js?v=34"></script>
+  <script src="./admin.js?v=36"></script>
 </body>
 </html>

@@ -597,3 +597,45 @@ test('toy search normalizes model codes, Latin names and Thai marks',()=>{
   assert.equal(normalize('Pokémon'),normalize('pokemon'));
   assert.equal(normalize('ของเล่น'),'ของเล่น');
 });
+
+import {onRequestPost as syncStock} from '../functions/api/stock-sync.js'
+test('pair, compare available, prevent double sale, reserve, pay once and revoke',async t=>{
+ const db=new D1Mock();t.after(()=>db.close())
+ const env={TOYSKUB_DB:db,ADMIN_PASSWORD:crypto.randomUUID()}
+ const cookie=(await createSessionCookie(env.ADMIN_PASSWORD)).split(';')[0]
+ const token=crypto.randomUUID().replaceAll('-','').repeat(2)
+ const call=async(body,admin=false,key=token)=>{
+  const r=await syncStock({env,request:request('/api/stock-sync',{method:'POST',headers:{'content-type':'application/json',origin:'https://toyskub.test',...(admin?{cookie}:{authorization:'Bearer '+key})},body:JSON.stringify(body)})})
+  return {status:r.status,...await r.json()}
+ }
+ db.sqlite.exec(fs.readFileSync('migrations/0014_stock_sync.sql','utf8'))
+ db.sqlite.exec("INSERT INTO store_products(id,name,category,price_satang,stock_quantity,status) VALUES ('sv-toy','Toy','toys',500,3,'published'),('card','Card','one-piece-card',100,4,'published')")
+ assert.equal((await call({action:'issue',label:'test'})).status,403)
+ const {code}=await call({action:'issue',label:'test'},true)
+ assert.equal((await call({action:'pair',code})).status,200)
+ assert.equal((await call({action:'pair',code})).status,401)
+ const pull=()=>call({action:'pull'})
+ assert.equal((await pull()).rows.length,1)
+ const op=()=>crypto.randomUUID().replaceAll('-','')
+ const v={action:'write',op:op(),id:'sv-toy',ver:0,before:3,after:1,sale:{price:456,cost:123,qty:2,fee:0}}
+ const a=await call(v)
+ assert.equal(a.status,200)
+ assert.equal((await call(v)).ver,a.ver)
+ assert.equal((await call({...v,op:op()})).status,409)
+ assert.equal((await pull()).rows[0].qty,1)
+ assert.equal((await pull()).sales.length,1)
+ const payload={productId:v.id,clientToken:crypto.randomUUID(),quantity:1,customerName:'Test',customerPhone:'0000000000',shippingAddress:'Testing address'}
+ assert.equal((await createOrder({env,request:request('/api/store/orders',{method:'POST',body:JSON.stringify(payload)})})).status,201)
+ assert.equal((await pull()).rows[0].qty,0)
+ assert.equal((await call({...v,op:op(),before:1,after:0,ver:a.ver,sale:{...v.sale,qty:1}})).status,409)
+ db.sqlite.exec("UPDATE store_orders SET status='paid'")
+ const p=await pull()
+ assert.equal(p.rows[0].physical,0)
+ assert.equal(p.rows[0].qty,0)
+ assert.equal(p.sales.length,2)
+ assert.equal((await call({...v,op:op(),before:0,after:7,ver:p.rows[0].ver,sale:null})).status,200)
+ assert.equal((await pull()).rows[0].qty,7)
+ const {devices}=await call({action:'devices'},true)
+ await call({action:'revoke',id:devices[0].id},true)
+ assert.equal((await pull()).status,401)
+})
