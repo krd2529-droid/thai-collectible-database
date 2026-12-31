@@ -6,7 +6,7 @@ function setMessage(el,msg="",type="success"){el.textContent=msg;el.className=ms
 function escapeHtml(v){return String(v??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c])}
 function slugify(v){return String(v||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").replace(/-{2,}/g,"-")}
 async function api(url,options={}){const r=await fetch(url,{cache:"no-store",credentials:"same-origin",...options,headers:{"content-type":"application/json",...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(r.status===401){show(loginPanel);throw new Error("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่")}if(!r.ok)throw new Error(d.error||"เกิดข้อผิดพลาด");return d}
-async function getSession(){const r=await fetch("/api/admin/session",{cache:"no-store",credentials:"same-origin"});const d=await r.json().catch(()=>({}));if(r.status===503&&d.configured===false)return show(setupPanel);if(!r.ok||!d.authenticated){localStorage.removeItem("toyskub_admin_ui");return show(loginPanel)}localStorage.setItem("toyskub_admin_ui","1");adminEmail.textContent=d.admin?.email||"เจ้าของเว็บไซต์";databaseStatus.textContent=d.database?.connected?"TOYSKUB_DB เชื่อมต่อแล้ว":"TOYSKUB_DB ยังไม่เชื่อมต่อ";show(dashboardPanel);await loadCategories(false)}
+async function getSession(){const r=await fetch("/api/admin/session",{cache:"no-store",credentials:"same-origin"});const d=await r.json().catch(()=>({}));if(r.status===503&&d.configured===false)return show(setupPanel);if(!r.ok||!d.authenticated){localStorage.removeItem("toyskub_admin_ui");return show(loginPanel)}localStorage.setItem("toyskub_admin_ui","1");adminEmail.textContent=d.admin?.email||"เจ้าของเว็บไซต์";databaseStatus.textContent=d.database?.connected?"TOYSKUB_DB เชื่อมต่อแล้ว":"TOYSKUB_DB ยังไม่เชื่อมต่อ";show(dashboardPanel);void updateSwitches();await loadCategories(false)}
 async function loadCategories(showPanel=true){if(showPanel){categoriesPanel.classList.remove("hidden");categoriesPanel.scrollIntoView({behavior:"smooth",block:"start"})}categoryRows.innerHTML='<tr><td colspan="6">กำลังโหลดข้อมูล…</td></tr>';try{const d=await api("/api/admin/categories");categories=d.categories||[];categoryCount.textContent=`${categories.length} รายการ`;renderCategories()}catch(e){categoryRows.innerHTML=`<tr><td colspan="6">${escapeHtml(e.message)}</td></tr>`;setMessage(categoryMessage,e.message,"error")}}
 function childrenOf(parentId){return categories.filter(c=>(c.parentId??null)===(parentId??null)).sort((a,b)=>(a.sortOrder-b.sortOrder)||a.name.localeCompare(b.name))}
 function flatten(parentId=null,depth=0,out=[]){for(const c of childrenOf(parentId)){out.push({...c,depth});flatten(c.id,depth+1,out)}return out}
@@ -27,3 +27,28 @@ void getSession();
 const openMembersButton=document.getElementById("openMembersButton"),membersPanel=document.getElementById("membersPanel"),memberRows=document.getElementById("memberRows"),memberCount=document.getElementById("memberCount"),memberMessage=document.getElementById("memberMessage");
 async function loadMembers(){membersPanel.classList.remove("hidden");membersPanel.scrollIntoView({behavior:"smooth",block:"start"});memberRows.innerHTML='<tr><td colspan="7">กำลังโหลดข้อมูล…</td></tr>';try{const d=await api('/api/admin/members');const rows=d.members||[];memberCount.textContent=`${rows.length} คน`;memberRows.innerHTML=rows.length?rows.map(m=>`<tr><td>${m.id}</td><td>${escapeHtml(m.displayName||`${m.firstName||''} ${m.lastName||''}`.trim()||'-')}</td><td>${escapeHtml(m.email)}</td><td>${escapeHtml(m.phone||'-')}</td><td><span class="badge">${escapeHtml(m.role)}</span></td><td>${escapeHtml(m.status)}</td><td>${escapeHtml(m.createdAt||'-')}</td></tr>`).join(''):'<tr><td colspan="7">ยังไม่มีสมาชิก</td></tr>'}catch(e){memberRows.innerHTML=`<tr><td colspan="7">${escapeHtml(e.message)}</td></tr>`;setMessage(memberMessage,e.message,'error')}}
 if(openMembersButton)openMembersButton.addEventListener('click',loadMembers);
+
+async function updateSwitches(change) {
+  const buttons = document.querySelectorAll('[data-feature]');
+  const notice = $('shopNotice');
+  $('retrySwitches').hidden=true;
+  buttons.forEach(b=>b.disabled=true);
+  notice.textContent=change?'กำลังบันทึก…':'';
+  try {
+    const data=await api('/api/shop-switches',change ? {method:'PUT',body:JSON.stringify(change)} : {});
+    if (!data.ok || typeof data.cards!=='boolean' || typeof data.catalog!=='boolean') throw Error();
+    for (const b of buttons) {
+      const feature=b.dataset.feature;
+      const enabled=data[feature];
+      b.setAttribute('aria-checked',String(enabled));
+      b.textContent=enabled?'เปิด':'ปิด';
+      b.onclick=()=>updateSwitches({feature,enabled:!enabled});
+      b.disabled=false;
+    }
+    notice.textContent=change?'บันทึกแล้ว':'';
+  } catch (error) {
+    notice.textContent=error.message || 'ยังยืนยันสถานะไม่ได้ กรุณาโหลดใหม่';
+    $('retrySwitches').hidden=false;
+    $('retrySwitches').onclick=()=>updateSwitches();
+  }
+}

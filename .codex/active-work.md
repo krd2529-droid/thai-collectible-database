@@ -24,3 +24,8 @@
 ## TOY-EC-033 / TOY-PATCH-033
 - Base 74c1e2e. Only stock/toys gets grade buttons, SD subgroups and query persistence. No changes to order logic, schema or card listings.
 - Verified keyboard filtering and reload on 375 and 1280 px. Stock import is independent of this UI patch. Revert the patch commit to undo the UI.
+
+## TOY-EC-034 / TOY-PATCH-034
+- Base 9a34a14. Independent public catalog and One Piece sales controls. Admin-only PUT, public status, D1 migration 0013 defaults both on. New card order inserts check the flag in the same statement. Existing orders stay accessible.
+- Verified D1 simulation, stale checkout, keyboard switches and reload on 375/1280. Existing price-only stock adjustment verified separately. No inventory mutations.
+- Rollback: turn both controls on and revert this UI/API commit. Leave the additive settings table in place.

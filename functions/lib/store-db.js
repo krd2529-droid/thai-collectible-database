@@ -12,6 +12,10 @@ const STORE_SCHEMA_STATEMENTS = [
     status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','hidden','sold_out')),
     sort_order INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
+  `CREATE TABLE IF NOT EXISTS shop_switches (
+  feature TEXT PRIMARY KEY CHECK(feature IN ('cards','catalog')),
+  enabled INTEGER NOT NULL CHECK(enabled IN (0,1))
+)`,
   `CREATE INDEX IF NOT EXISTS idx_store_products_category_status_sort ON store_products(category,status,sort_order,id)`,
   `CREATE TABLE IF NOT EXISTS store_orders (
     id INTEGER PRIMARY KEY AUTOINCREMENT,reference TEXT NOT NULL UNIQUE,client_token TEXT NOT NULL UNIQUE,

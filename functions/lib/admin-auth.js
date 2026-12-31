@@ -64,12 +64,12 @@ export function clearSessionCookie() {
   return `${COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
 
-export async function isAuthorized(request, env) {
+export async function isAuthorized(request, env, allowEditor = true) {
   // รองรับทั้ง session สมาชิกที่มีสิทธิ์ และ cookie แอดมินเดิม
   try {
     const { getCurrentMember } = await import("./member-auth.js");
     const member = await getCurrentMember(request, env);
-    if (member && ["super_admin", "admin", "editor"].includes(member.role)) return true;
+    if (member && (["super_admin", "admin"].includes(member.role) || (allowEditor && member.role === "editor"))) return true;
   } catch {}
   const secret = getAdminPassword(env);
   if (!secret) return false;

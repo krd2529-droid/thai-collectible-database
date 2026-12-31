@@ -479,7 +479,7 @@ test('MG template uses MG identity and the home catalog exposes MG',()=>{
   assert.equal(Function(`${groupSource}; return catalogGroupName({seriesGroup:'Gundam',series:'Mobile Suit Gundam SEED'},'MG');`)(),'Mobile Suit Gundam SEED');
   assert.equal(Function(`${groupSource}; return catalogGroupName({seriesGroup:'Mobile Suit Gundam: Iron-Blooded Orphans',series:'Mobile Suit Gundam: Iron-Blooded Orphans'},'MG');`)(),'IRON-BLOODED ORPHANS');
   assert.equal(normalizeCatalogInput({id:'m225',line:'MG',seriesGroup:'Mobile Suit Gundam: Iron-Blooded Orphans',series:'Mobile Suit Gundam: Iron-Blooded Orphans'}).seriesGroup,'IRON-BLOODED ORPHANS');
-  assert.match(home,/app\.js\?v=toy-grades-033/);
+  assert.match(home,/app\.js\?v=shop-controls-034/);
 });
 
 test('MG Dalong identity migration moves legacy Eclipse to m217 without changing its media URL',()=>{
@@ -512,6 +512,7 @@ test('MG IBO migration merges full-name and canonical series groups without chan
 
 test('public order reserves availability and rejects overselling',async(t)=>{
   const db=new D1Mock();t.after(()=>db.close());
+  db.sqlite.exec(fs.readFileSync('migrations/0013_shop_switches.sql','utf8'));
   db.sqlite.prepare("INSERT INTO store_products(id,name,price_satang,stock_quantity,status) VALUES(?,?,?,?,?)").run('op-001','Starter Deck',25000,2,'published');
   const productsResponse=await listProducts({env:{TOYSKUB_DB:db}});const products=await read(productsResponse);
   assert.equal(products.products[0].availableStock,2);
@@ -552,4 +553,39 @@ test('toys use grade groups and keep SD variants together', () => {
   for (const [key,expected] of Object.entries({MGSD:'SD',SDCS:'SD','BB Senshi':'SD',HGUC:'HG',PGU:'PG','PokePla Quick':'PokePla','Figurerise Standard':'Figure-rise','Full Mechanics 1/48':'Full Mechanics','One Piece':'One Piece','Star Wars':'Star Wars','Entry Grade':'Entry Grade'})) {
     assert.equal(grade(key),expected);
   }
+});
+
+import { onRequestGet as switchesGet,onRequestPut as switchesPut } from '../functions/api/shop-switches.js';
+import { catalogGuard } from '../functions/lib/shop-switches.js';
+
+test('independent shop controls preserve stock and block stale checkouts',async t=>{
+  const db=new D1Mock();
+  t.after(()=>db.close());
+  const env={TOYSKUB_DB:db,ADMIN_PASSWORD:crypto.randomUUID()};
+  const cookie=(await createSessionCookie(env.ADMIN_PASSWORD)).split(';')[0];
+  const sql=fs.readFileSync('migrations/0013_shop_switches.sql','utf8');
+  db.sqlite.exec(sql);
+  const state=async()=>read(await switchesGet({env}));
+  const toggle=(feature,enabled,session=cookie)=>switchesPut({env,request:request('/api/shop-switches',{method:'PUT',headers:{cookie:session,origin:'https://toyskub.test','content-type':'application/json'},body:JSON.stringify({feature,enabled})})});
+  assert.deepEqual(await state(),{ok:true,cards:true,catalog:true});
+  assert.equal((await toggle('cards',false,'')).status,403);
+  assert.equal((await toggle('wrong',false)).status,400);
+  assert.equal((await toggle('catalog','false')).status,400);
+  db.sqlite.exec("INSERT INTO store_products(id,name,category,price_satang,stock_quantity,status) VALUES ('card','Card','one-piece-card',500,5,'published'),('toy','Toy','toys',500,2,'published')");
+  const order=productId=>createOrder({env,request:request('/api/store/orders',{method:'POST',body:JSON.stringify({productId,clientToken:crypto.randomUUID(),quantity:1,customerName:'Test',customerPhone:'0000000000',shippingAddress:'Testing address'})})});
+  const catalog=()=>catalogGuard({env,request:request('/api/catalog')},()=>new Response('ready'));
+  await toggle('cards',false);
+  db.sqlite.exec(sql);
+  assert.equal((await catalog()).status,200);
+  assert.equal((await read(await listProducts({env,request:request('/api/store/products?category=one-piece-card')}))).closed,true);
+  assert.equal((await order('card')).status,409);
+  await toggle('catalog',false);
+  assert.equal((await catalog()).status,404);
+  assert.equal((await order('toy')).status,201);
+  await toggle('cards',true);
+  assert.equal((await catalog()).status,404);
+  assert.equal((await order('card')).status,201);
+  await toggle('catalog',true);
+  assert.equal((await catalog()).status,200);
+  assert.equal(db.sqlite.prepare("SELECT stock_quantity FROM store_products WHERE id='card'").get().stock_quantity,5);
 });

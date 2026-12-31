@@ -36,7 +36,10 @@ export async function onRequestPost(context) {
        customer_name,customer_phone,shipping_address,customer_note,status)
       SELECT ?,?,p.id,p.name,p.price_satang,?,p.price_satang*?,?,?,?,?,'pending'
       FROM store_products p
-      WHERE p.id=? AND p.status='published' AND p.stock_quantity-COALESCE((
+      WHERE p.id=? AND p.status='published'
+        AND (p.category<>'one-piece-card' OR NOT EXISTS (
+          SELECT 1 FROM shop_switches WHERE feature='cards' AND enabled=0
+        )) AND p.stock_quantity-COALESCE((
         SELECT SUM(o.quantity) FROM store_orders o
         WHERE o.product_id=p.id AND o.status IN ('pending','payment_review')
       ),0)>=?`).bind(orderReference,clientToken,quantity,quantity,customerName,customerPhone,shippingAddress,

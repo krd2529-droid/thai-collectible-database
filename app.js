@@ -102,7 +102,41 @@ function catalogSequence(item) {
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
+let shopState = {catalog:false,cards:false};
+
 async function loadProducts() {
+  try {
+    const response = await fetch('/api/shop-switches',{cache:'no-store'});
+    const state = await response.json();
+    if (!response.ok || !state.ok) throw Error();
+    shopState = state;
+  } catch {
+    if (!location.pathname.startsWith('/stock/toys/')) {
+      APP.innerHTML='<p class="empty-state">โหลดสถานะร้านไม่สำเร็จ <a href="/stock/toys/">ดูของเล่น</a></p>';
+      return;
+    }
+  }
+  const nav = document.getElementById('storeNav');
+  nav.href='/stock/toys/';
+  nav.textContent='ของเล่น';
+  if (shopState.cards) {
+    const cards=nav.cloneNode(false);
+    cards.id='cardsNav';
+    cards.href='/stock/onepiececard/';
+    cards.textContent='การ์ดวันพีช';
+    nav.before(cards);
+  }
+  if (!shopState.catalog) {
+    document.getElementById('catalogNav').remove();
+    document.querySelector('.footer-note')?.remove();
+  }
+  const stockPage = /^\/stock\/(toys|onepiececard)(?:\/|$)/.exec(location.pathname);
+  if ((!shopState.catalog && !stockPage) || (!shopState.cards && stockPage?.[1]==='onepiececard')) {
+    location.replace('/stock/toys/');
+    return;
+  }
+  if (stockPage) return router();
+
   await detectAdminSession();
   setupHeaderContact();
   try {
@@ -266,6 +300,10 @@ async function hydrateVisitorStats(containerId, pageId = "") {
 
 // ---------------- Router ----------------
 async function router() {
+  if (location.pathname.startsWith('/stock/')) {
+    const match = location.pathname.match(/^\/stock\/(onepiececard|toys)(?:\/([^/]+))?\/?$/);
+    if (match) return match[2] ? renderStoreProduct(match[1],decodeURIComponent(match[2])) : renderStoreCategory(match[1]);
+  }
   const legacyMatch = window.location.hash.match(/^#\/product\/(.+)$/);
   if (legacyMatch) {
     history.replaceState(null, "", `/product/${encodeURIComponent(decodeURIComponent(legacyMatch[1]))}`);
@@ -273,10 +311,6 @@ async function router() {
   if (window.location.hash === "#/product-preview") {
     try { const preview = JSON.parse(localStorage.getItem("toyskub_catalog_preview") || "null"); if (preview) return renderDetail(preview); } catch {}
   }
-  const stockCategoryMatch = window.location.pathname.match(/^\/stock\/(onepiececard|toys)\/?$/);
-  if (stockCategoryMatch) return renderStoreCategory(stockCategoryMatch[1]);
-  const stockMatch = window.location.pathname.match(/^\/stock\/(onepiececard|toys)\/([^/]+)\/?$/);
-  if (stockMatch) return renderStoreProduct(stockMatch[1],decodeURIComponent(stockMatch[2]));
   const match = window.location.pathname.match(/^\/product\/([^/]+)\/?$/);
   if (match) {
     const summary = PRODUCTS.find((product) => product.id === match[1]);
@@ -379,7 +413,7 @@ function renderHome() {
         <div><span>// สินค้าพร้อมขาย</span><h2 id="storePreviewTitle">สินค้าในร้าน</h2><p>สินค้าสต็อกจริง แยกจากข้อมูลแคตตาล็อก</p></div>
       </div>
       <div id="storePreviewGrid" class="store-preview__categories">
-        <a class="store-category-link" href="/stock/onepiececard/"><span>// หมวดสินค้า</span><strong>การ์ดวันพีช</strong><small>ดูสินค้าที่มีจำหน่าย →</small></a>
+        ${shopState.cards ? `<a class="store-category-link" href="/stock/onepiececard/"><span>// หมวดสินค้า</span><strong>การ์ดวันพีช</strong><small>ดูสินค้าที่มีจำหน่าย →</small></a>` : ''}
         <a class="store-category-link" href="/stock/toys/"><span>// หมวดสินค้า</span><strong>ของเล่น</strong><small>ดูสินค้าที่มีจำหน่าย →</small></a>
       </div>
     </section>
@@ -447,6 +481,7 @@ async function loadStoreProducts(categorySlug='onepiececard') {
   const response = await fetch(`/api/store/products?category=${encodeURIComponent(category.apiKey)}`);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "โหลดสินค้าไม่สำเร็จ");
+  if (data.closed) throw new Error('พักขายการ์ดวันพีชชั่วคราว');
   return data.products || [];
 }
 
