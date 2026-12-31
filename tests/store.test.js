@@ -654,6 +654,8 @@ test('admin stock views separate products, ranges and catalog visits',async t=>{
   assert.equal(r.status,200)
  }
  db.sqlite.exec("INSERT INTO analytics_daily VALUES(date('now','-10 days'),'stock:sv-first',3),(date('now','-40 days'),'stock:sv-first',4); UPDATE analytics_totals SET view_count=9 WHERE page_id='stock:sv-first'")
+ const single=await getTrafficStats({env,request:request('/api/analytics/stats?pageId=stock%3Asv-first&detail=1')})
+ assert.deepEqual(await read(single),{ok:true,pageViews:9})
  const list=async()=>read(await listAdminProducts({env,request:request('/api/admin/store/products',{headers:{cookie}})}))
  assert.deepEqual((await list()).products.map(p=>[p.id,p.week,p.month,p.views,p.stockQuantity]),[['sv-first',2,5,9,3],['sv-second',0,0,0,3]])
  db.sqlite.exec('DROP TABLE analytics_daily')

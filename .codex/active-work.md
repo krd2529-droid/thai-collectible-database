@@ -40,3 +40,4 @@
 ## TOY-EC-037 / TOY-PATCH-037
 - Base b332613. Stock product detail views use existing analytics rollups with stock: prefix. Limit to one successful view per product per tab session. Admin view ranking supports 7/30 UTC days and total. No stock or price changes.
 - Tests cover retries, duplicate opens, zero counts, independent products, missing analytics schema, ranges. Roll back by reverting the patch. Existing counters remain intact.
+- Owner approved production with public detail count and admin rankings. Public count loads after tracking and fails independently of checkout.

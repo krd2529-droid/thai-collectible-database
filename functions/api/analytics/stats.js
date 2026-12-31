@@ -5,6 +5,10 @@ export async function onRequestGet(context){
   if(!db)return json({ok:false,error:"ยังไม่ได้ผูก D1 binding ชื่อ TOYSKUB_DB"},503);
   const pageId=String(new URL(context.request.url).searchParams.get("pageId")||"").trim().slice(0,120);
   try{
+    if(pageId.startsWith('stock:') && new URL(context.request.url).searchParams.get('detail')==='1'){
+      const row=await withRollupSchema(db,()=>db.prepare('SELECT view_count AS count FROM analytics_totals WHERE page_id=?').bind(pageId).first());
+      return Response.json({ok:true,pageViews:Number(row?.count||0)},{headers:{'cache-control':'no-store'}});
+    }
     const [recent,total,page]=await withRollupSchema(db,()=>Promise.all([
       db.prepare(`SELECT COALESCE(SUM(CASE WHEN day=date('now') THEN view_count ELSE 0 END),0) AS today,COALESCE(SUM(CASE WHEN day>=date('now','-6 days') THEN view_count ELSE 0 END),0) AS sevenDays,COALESCE(SUM(view_count),0) AS thirtyDays FROM analytics_daily WHERE day>=date('now','-29 days')`).first(),
       db.prepare("SELECT COALESCE(SUM(view_count),0) AS total FROM analytics_totals").first(),
