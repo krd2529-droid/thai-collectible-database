@@ -255,6 +255,23 @@ async function recordPageView(pageId = "home") {
   }
 }
 
+async function recordStockView(id) {
+  const pageId = 'stock:' + id;
+  const key = 'toyskub_viewed_' + pageId;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, 'pending');
+    try {
+      const response = await fetch('/api/analytics/view', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ pageId, visitorId: getVisitorId() }), keepalive: true,
+      });
+      if (response.ok) sessionStorage.setItem(key, '1');
+      else sessionStorage.removeItem(key);
+    } catch { sessionStorage.removeItem(key); }
+  } catch { /* Private storage can be disabled. Keep checkout available. */ }
+}
+
 async function loadVisitorStats(pageId = "") {
   const cacheKey = pageId || "__site__";
   if (VISITOR_STATS_CACHE.has(cacheKey)) return VISITOR_STATS_CACHE.get(cacheKey);
@@ -628,6 +645,7 @@ async function renderStoreProduct(categorySlug,productId) {
           <a class="back-link" href="/">← กลับหน้าแรก</a>
         </div>
       </article>`;
+    void recordStockView(product.id);
     document.getElementById("storeDetailBuy")?.addEventListener("click", () => beginStoreCheckout(product, Number(document.getElementById("storeDetailQuantity").value)));
   } catch (error) { APP.innerHTML = `<section class="empty-state">${esc(error.message)}</section>`; }
 }

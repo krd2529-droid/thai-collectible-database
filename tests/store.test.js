@@ -639,3 +639,34 @@ test('pair, compare available, prevent double sale, reserve, pay once and revoke
  await call({action:'revoke',id:devices[0].id},true)
  assert.equal((await pull()).status,401)
 })
+
+test('admin stock views separate products, ranges and catalog visits',async t=>{
+ const db=new D1Mock();t.after(()=>db.close())
+ const env={TOYSKUB_DB:db,ADMIN_PASSWORD:'isolated-stock-test'}
+ const cookie=(await createSessionCookie(env.ADMIN_PASSWORD)).split(';')[0]
+ for(const id of ['sv-first','sv-second']){
+  const body={id,category:'toys',name:'Model kit',description:'Test',price:120,stockQuantity:3,status:'published'}
+  const r=await createProduct({env,request:request('/api/admin/store/products',{method:'POST',headers:{cookie,'content-type':'application/json'},body:JSON.stringify(body)})})
+  assert.equal(r.status,201)
+ }
+ for(const pageId of ['stock:sv-first','stock:sv-first','sv-second']){
+  const r=await recordTraffic({env,request:request('/api/analytics/view',{method:'POST',body:JSON.stringify({pageId,visitorId:'test'})})})
+  assert.equal(r.status,200)
+ }
+ db.sqlite.exec("INSERT INTO analytics_daily VALUES(date('now','-10 days'),'stock:sv-first',3),(date('now','-40 days'),'stock:sv-first',4); UPDATE analytics_totals SET view_count=9 WHERE page_id='stock:sv-first'")
+ const list=async()=>read(await listAdminProducts({env,request:request('/api/admin/store/products',{headers:{cookie}})}))
+ assert.deepEqual((await list()).products.map(p=>[p.id,p.week,p.month,p.views,p.stockQuantity]),[['sv-first',2,5,9,3],['sv-second',0,0,0,3]])
+ db.sqlite.exec('DROP TABLE analytics_daily')
+ assert.equal((await list()).products[0].views,null)
+})
+
+test('product detail suppresses repeat views in a tab and retries failed analytics',async()=>{
+ const source=fs.readFileSync('app.js','utf8')
+ const fn=source.slice(source.indexOf('async function recordStockView'),source.indexOf('async function loadVisitorStats'))
+ const storage=new Map(),calls=[]
+ const record=Function('sessionStorage','fetch','getVisitorId',fn+';return recordStockView')({
+  getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)
+ },async(_,opts)=>{calls.push(JSON.parse(opts.body).pageId);return {ok:calls.length>1}},()=> 'visitor')
+ await record('a');await Promise.all([record('a'),record('a')]);await record('b')
+ assert.deepEqual(calls,['stock:a','stock:a','stock:b'])
+})

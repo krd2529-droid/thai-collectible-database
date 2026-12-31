@@ -36,3 +36,7 @@
 ## TOY-EC-036 / TOY-PATCH-036
 - Base bf9e721. Owner-issued expiring one-time device pairing for stock quantities on sv- toys. Additive 0014 schema and event triggers. No automatic changes to stock or legacy orders. Revocation via /admin/.
 - Local isolated API, desktop and mobile tests cover comparison, sale, quantity, stale retry, reserve, paid, cancel, revoke. Revert this commit to remove sync access and keep the additive schema for recovery.
+
+## TOY-EC-037 / TOY-PATCH-037
+- Base b332613. Stock product detail views use existing analytics rollups with stock: prefix. Limit to one successful view per product per tab session. Admin view ranking supports 7/30 UTC days and total. No stock or price changes.
+- Tests cover retries, duplicate opens, zero counts, independent products, missing analytics schema, ranges. Roll back by reverting the patch. Existing counters remain intact.
