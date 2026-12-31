@@ -479,7 +479,7 @@ test('MG template uses MG identity and the home catalog exposes MG',()=>{
   assert.equal(Function(`${groupSource}; return catalogGroupName({seriesGroup:'Gundam',series:'Mobile Suit Gundam SEED'},'MG');`)(),'Mobile Suit Gundam SEED');
   assert.equal(Function(`${groupSource}; return catalogGroupName({seriesGroup:'Mobile Suit Gundam: Iron-Blooded Orphans',series:'Mobile Suit Gundam: Iron-Blooded Orphans'},'MG');`)(),'IRON-BLOODED ORPHANS');
   assert.equal(normalizeCatalogInput({id:'m225',line:'MG',seriesGroup:'Mobile Suit Gundam: Iron-Blooded Orphans',series:'Mobile Suit Gundam: Iron-Blooded Orphans'}).seriesGroup,'IRON-BLOODED ORPHANS');
-  assert.match(home,/app\.js\?v=shop-controls-034/);
+  assert.match(home,/app\.js\?v=toy-search-035/);
 });
 
 test('MG Dalong identity migration moves legacy Eclipse to m217 without changing its media URL',()=>{
@@ -588,4 +588,12 @@ test('independent shop controls preserve stock and block stale checkouts',async 
   await toggle('catalog',true);
   assert.equal((await catalog()).status,200);
   assert.equal(db.sqlite.prepare("SELECT stock_quantity FROM store_products WHERE id='card'").get().stock_quantity,5);
+});
+
+test('toy search normalizes model codes, Latin names and Thai marks',()=>{
+  const src=fs.readFileSync('app.js','utf8');
+  const normalize=Function(src.slice(src.indexOf('function toySearchText('),src.indexOf('function enableToyGrades('))+'return toySearchText;')();
+  assert.equal(normalize('RX-78-2'),normalize('rx782'));
+  assert.equal(normalize('Pokémon'),normalize('pokemon'));
+  assert.equal(normalize('ของเล่น'),'ของเล่น');
 });

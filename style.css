@@ -1079,3 +1079,10 @@ a:focus-visible, button:focus-visible {
 .toy-grades button[aria-pressed=true] { background:#152e43; color:white; }
 .toy-grades button:focus-visible { outline:3px solid #dd6000; outline-offset:2px; }
 .store-category-page[data-store-category="toys"] .store-preview-card[hidden] { display:none; }
+
+.toy-search {display:flex;max-width:600px;margin:16px 0 0;border:1px solid var(--ink);background:white}
+.toy-search:focus-within {outline:2px solid var(--blue);outline-offset:2px}
+.toy-search input {min-width:0;flex:1;padding:8px 12px;background:transparent;color:var(--ink);border:none;font:inherit;font-size:16px;outline:none}
+.toy-search button {display:grid;place-items:center;background:#152e43;color:white;border:0;cursor:pointer;width:50px;min-height:46px}
+.toy-search button:hover,.toy-search button:focus-visible {background:var(--blue)}
+.store-category-page .store-preview__message[hidden] {display:none}

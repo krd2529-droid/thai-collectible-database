@@ -496,6 +496,10 @@ function toyGrade(level) {
   return grade || 'อื่น ๆ';
 }
 
+function toySearchText(value) {
+  return String(value || '').normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}\p{M}]/gu,'');
+}
+
 function enableToyGrades(products) {
   const grid = APP.querySelector('.store-preview__grid');
   if (!grid) return;
@@ -504,6 +508,23 @@ function enableToyGrades(products) {
   controls.className = 'toy-grades';
   grid.before(controls);
   const url = new URL(location.href);
+  const form = document.createElement('form');
+  form.className='toy-search';
+  form.setAttribute('role','search');
+  form.innerHTML = `<input type="search" aria-label="ค้นหาของเล่น" placeholder="ค้นหาชื่อหรือรหัสรุ่น เช่น RX-78-2" maxlength="100" enterkeyhint="search">
+    <button type="submit" aria-label="ค้นหา" title="ค้นหา"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button>`;
+  const input = form.querySelector('input');
+  input.value = (url.searchParams.get('q') || '').slice(0,100);
+  const searchIndex = products.map((p,i)=>[p.name,p.level,grades[i],p.brand,p.id,p.description].map(toySearchText).join(' '));
+  const total = APP.querySelector('.store-preview__heading > strong');
+  total.setAttribute('aria-live','polite');
+  const empty = document.createElement('p');
+  empty.className='store-preview__message';
+  empty.textContent='ไม่พบสินค้า ลองเปลี่ยนคำค้นหรือเลือกหมวดทั้งหมด';
+  controls.before(form);
+  grid.before(empty);
+  input.oninput=()=>update();
+  form.onsubmit=e=>{e.preventDefault();update();input.focus();};
   const names = [...new Set(grades)];
   let selected = names.includes(url.searchParams.get('grade')) ? url.searchParams.get('grade') : '';
   let sub = url.searchParams.get('sub') || '';
@@ -536,10 +557,17 @@ function enableToyGrades(products) {
   const subGroup = row('รุ่นย่อย SD', sd, products.filter((p,i)=>grades[i]==='SD').map(p=>p.level), sub, name=>{sub=name;});
   function update() {
     subGroup.hidden = selected !== 'SD';
+    const q = input.value.trim();
+    const words = q.split(/\s+/).map(toySearchText).filter(Boolean);
+    let count=0;
     Array.from(grid.children).forEach((card,i)=>{
-      card.hidden = Boolean((selected && grades[i]!==selected) || (sub && products[i].level!==sub));
+      card.hidden = Boolean((selected && grades[i]!==selected) || (sub && products[i].level!==sub)
+        || !words.every(word=>searchIndex[i].includes(word)));
+      if (!card.hidden) count++;
     });
-    for (const [key,value] of [['grade',selected],['sub',sub]]) {
+    total.textContent=count+' รายการ';
+    empty.hidden=count>0;
+    for (const [key,value] of [['grade',selected],['sub',sub],['q',q]]) {
       if (value) url.searchParams.set(key,value);
       else url.searchParams.delete(key);
     }

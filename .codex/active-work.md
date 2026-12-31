@@ -29,3 +29,6 @@
 - Base 9a34a14. Independent public catalog and One Piece sales controls. Admin-only PUT, public status, D1 migration 0013 defaults both on. New card order inserts check the flag in the same statement. Existing orders stay accessible.
 - Verified D1 simulation, stale checkout, keyboard switches and reload on 375/1280. Existing price-only stock adjustment verified separately. No inventory mutations.
 - Rollback: turn both controls on and revert this UI/API commit. Leave the additive settings table in place.
+
+## TOY-EC-035 / TOY-PATCH-035
+- Base d4ae571. Local search for stock/toys by name or code with grade, subgroup and shareable URL. No order, schema or pricing changes. Revert the search commit to undo.
